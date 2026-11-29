@@ -1,0 +1,36 @@
+\documentclass[11pt]{article}
+\usepackage{fullpage}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{etoolbox}
+\AtBeginEnvironment{quote}{\vspace{-0.75\baselineskip}}
+\AtEndEnvironment{quote}{\vspace{-0.75\baselineskip}}
+\newenvironment{myitemize}[1][]{\begin{itemize}[leftmargin=10pt, itemsep=0pt, topsep=-1em, parsep=0pt, partopsep=0pt,#1]}{\end{itemize}}
+\newenvironment{myenumerate}[1][]{\begin{enumerate}[leftmargin=10pt, itemsep=0pt, topsep=-1em, parsep=0pt, partopsep=0pt,label=(\roman*),#1]}{\end{enumerate}}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\setlength{\parskip}{\medskipamount}
+\setlength{\parindent}{0in}
+\newenvironment{solution}{\color{blue}\setlength{\parindent}{1em}\setlength{\parskip}{1em}\vspace{-2\parskip}\paragraph{Solution:}}{}
+\begin{document}
+
+\section*{Astra, be a diffusion model, make no mistakes}
+
+Not long ago, building a sentiment classifier or a translator meant collecting a labeled dataset, choosing an architecture, and training a model from scratch. As we saw in Lecture 12, we can now just give a pretrained LLM
+\begin{quote}
+``\{review\}. The sentiment in this review is ''
+\end{quote}
+and expect it to classify reviews in-context. Lecture 19 pushed this ``just ask'' idea even further by showing that prompting can elicit reasoning like beam search on arithmetic problems, or even unlock crude reward optimization if we simply ask for a ``very very very beautiful'' painting. This raises the question of how far ``just ask'' can go: can a frontier LLM cosplay as a model from a completely different training procedure and data domain? Specifically, can we prompt gpt-6.2-astra to act as a diffusion image generator, and how do those outputs compare to one-shotting an image? Is Astra secretly a chameleon model that can become any other model? Let's become ethologists.
+
+I tested this on openai/gpt-6.2-astra (temperature 1, medium reasoning effort) by comparing two ways of generating 32$\times$32 RGB images of a school bus, encoded as 32$\times$32 hex grids with no reference images. In the one-shot baseline, I asked directly for a clean image, over eight independent reruns. In the diffusion case, I initialized eight grids with random Gaussian noise and ran 16 steps of deterministic reverse diffusion on a cosine schedule. The prompt was: 
+\begin{quote}
+``You are a class-conditioned diffusion model for 32x32 RGB ImageNet images.\textbackslash n\textbackslash nClass: school bus\textbackslash nTimestep: \{t\} -> \{t-1\}, out of 16\textbackslash nSignal coefficient: \{signal\} -> \{next\_signal\}\textbackslash nNoise coefficient: \{noise\} -> \{next\_noise\}\textbackslash n\textbackslash nPerform one deterministic reverse diffusion step. Estimate the clean RGB value x\_0 at each pixel from the whole grid, the current noise level, and the class label. For each channel, use:\textbackslash n\textbackslash n    epsilon = (x\_t - signal\_t * x\_0) / noise\_t\textbackslash n    x\_next = signal\_next * x\_0 + noise\_next * epsilon\textbackslash n\textbackslash nEach channel byte b encodes x = (b - 128) / 32. Clean values range from -1 to 1. Encode x\_next as round(128 + 32 * x\_next), clipped to 0--255.\textbackslash n\textbackslash nReturn only the next grid: 32 rows labeled r00 through r31, each followed by 32 space-separated RRGGBB values in left-to-right order.\textbackslash n\textbackslash nx\_t:\textbackslash n[current grid]''
+\end{quote}
+I let each step run in a fresh context, with only the current pixel grid, the timestep, and the signal and noise coefficients. My hypothesis was that one-shot generation would mode-collapse onto one image, and I wanted to see whether conditioning on independent Gaussian noise across 16 steps would produce more varied buses.
+
+In one shot, Astra draws eight crisp and recognizable school buses, but unfortunately all eight collapse to almost identical right-facing side views with a blue sky, green hills, and a gray road. In the diffusion runs, there is a different issue in which the noise indeed shrinks across 16 steps, yet none of the eight final images resolves into a bus. Squinting, each vaguely looks like a low-contrast yellow blob on a gray background. The API's ``reasoning summaries'' show why this happened: Astra's approximation of a diffusion denoising step ``by hand'' is fairly coarse, with it noting that the top areas should go towards toward gray-green, the middle toward yellow, and the bottom toward gray. Astra also struggled with raw hex grids, requiring many formatting retries (25!!) across the 128 scheduled diffusion steps (compared to 1 retry for one-shot). This made the 16-step diffusion run cost roughly 20x as much as one-shot (\$34.39 vs.\ \$1.63). Of course, this comparison is quite preliminary and limited. But still, this negative results fits Lecture 19's warning that learned prompting is not guaranteed to work like an explicit algorithm. Astra, so far, does not yet seem to have sparks of Diffusion cosplay. For now, we may have to rely on one-shotting pixel art or, more practically, train classical image generation models until we can feel the AGI.
+
+\end{document}
