@@ -31,6 +31,28 @@ I tested this on openai/gpt-6.2-astra (temperature 1, medium reasoning effort) b
 \end{quote}
 I let each step run in a fresh context, with only the current pixel grid, the timestep, and the signal and noise coefficients. My hypothesis was that one-shot generation would mode-collapse onto one image, and I wanted to see whether conditioning on independent Gaussian noise across 16 steps would produce more varied buses.
 
-In one shot, Astra draws eight crisp and recognizable school buses, but unfortunately all eight collapse to almost identical right-facing side views with a blue sky, green hills, and a gray road. In the diffusion runs, there is a different issue in which the noise indeed shrinks across 16 steps, yet none of the eight final images resolves into a bus. Squinting, each vaguely looks like a low-contrast yellow blob on a gray background. The API's ``reasoning summaries'' show why this happened: Astra's approximation of a diffusion denoising step ``by hand'' is fairly coarse, with it noting that the top areas should go towards toward gray-green, the middle toward yellow, and the bottom toward gray. Astra also struggled with raw hex grids, requiring many formatting retries (25!!) across the 128 scheduled diffusion steps (compared to 1 retry for one-shot). This made the 16-step diffusion run cost roughly 20x as much as one-shot (\$34.39 vs.\ \$1.63). Of course, this comparison is quite preliminary and limited. But still, this negative results fits Lecture 19's warning that learned prompting is not guaranteed to work like an explicit algorithm. Astra, so far, does not yet seem to have sparks of Diffusion cosplay. For now, we may have to rely on one-shotting pixel art or, more practically, train classical image generation models until we can feel the AGI.
+In one shot, Astra draws eight crisp and recognizable school buses, but unfortunately all eight collapse to almost identical right-facing side views with a blue sky, green hills, and a gray road.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{figures/oneshot.png}
+\caption{One-shot samples}
+\end{figure}
+
+In the diffusion runs, there is a different issue in which the noise indeed shrinks across 16 steps, yet none of the eight final images resolves into a bus. Squinting, each vaguely looks like a low-contrast yellow blob on a gray background.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{figures/diffusion.png}
+\caption{Diffusion samples}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/trajectory.png}
+\caption{Diffusion trajectories}
+\end{figure}
+
+The API's ``reasoning summaries'' show why this happened: Astra's approximation of a diffusion denoising step ``by hand'' is fairly coarse, with it noting that the top areas should go towards toward gray-green, the middle toward yellow, and the bottom toward gray. Astra also struggled with raw hex grids, requiring many formatting retries (25!!) across the 128 scheduled diffusion steps (compared to 1 retry for one-shot). This made the 16-step diffusion run cost roughly 20x as much as one-shot (\$34.39 vs.\ \$1.63). Of course, this comparison is quite preliminary and limited. But still, this negative results fits Lecture 19's warning that learned prompting is not guaranteed to work like an explicit algorithm. Astra, so far, does not yet seem to have sparks of Diffusion cosplay. For now, we may have to rely on one-shotting pixel art or, more practically, train classical image generation models until we can feel the AGI.
 
 \end{document}
